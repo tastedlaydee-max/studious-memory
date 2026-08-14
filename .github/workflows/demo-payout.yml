@@ -1,0 +1,29 @@
+name: Demo Payout (auto-run on branch)
+
+on:
+  push:
+    branches:
+      - ci/payment-integration
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install server dependencies
+        run: npm ci
+        working-directory: server
+
+      - name: Run demo payout (dry-run)
+        env:
+          PAYMENT_MODE: dry-run
+        run: |
+          echo "Running demo payout in dry-run mode"
+          node server/payments/payout.js --amount 1500 --payee "Demo Payee"

@@ -1,0 +1,41 @@
+name: Manual Payout (secure)
+
+on:
+  workflow_dispatch:
+    inputs:
+      amount:
+        description: 'Amount in pence (e.g., 1000 = £10.00)'
+        required: true
+        default: '1000'
+      payee:
+        description: 'Payee name'
+        required: true
+        default: 'Payee Name'
+
+jobs:
+  payout:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install server dependencies
+        run: npm ci
+        working-directory: server
+
+      - name: Run payout script (secure: secrets only)
+        env:
+          PAYMENT_PROVIDER: ${{ secrets.PAYMENT_PROVIDER }}
+          PAYMENT_ACCOUNT_NUMBER: ${{ secrets.PAYMENT_ACCOUNT_NUMBER }}
+          PAYMENT_SORT_CODE: ${{ secrets.PAYMENT_SORT_CODE }}
+          PAYMENT_PROVIDER_API_KEY: ${{ secrets.PAYMENT_PROVIDER_API_KEY }}
+          PAYMENT_PROVIDER_API_URL: ${{ secrets.PAYMENT_PROVIDER_API_URL }}
+          PAYMENT_MODE: ${{ secrets.PAYMENT_MODE }} # dry-run by default
+        run: |
+          echo "Running payout (mode=${PAYMENT_MODE:-dry-run})"
+          node server/payments/payout.js --amount "${{ github.event.inputs.amount }}" --payee "${{ github.event.inputs.payee }}"
